@@ -3,18 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>つくったゲーム</title>
-  <meta name="description" content="自作のブラウザゲーム集。インストールなしで遊べます。">
-  <link rel="icon" href="data:,">
+  <title>つくったゲーム | 自作ブラウザゲーム集</title>
+  <meta name="description" content="インストール不要で遊べる、自作の無料ブラウザゲーム集。">
+  <meta name="theme-color" content="#079aff">
+  <meta property="og:title" content="つくったゲーム">
+  <meta property="og:description" content="ブラウザですぐに遊べる自作ゲーム集。">
+  <meta property="og:image" content="https://yamato792.github.io/GameSite/images/banner.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@900&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>つくったゲーム</h1>
-    <p>ブラウザでそのまま遊べます。</p>
+    <h1><img src="images/banner.webp" width="2172" height="724" alt="つくったゲーム"></h1>
   </header>
-  <main id="games"><p class="message">読み込み中…</p></main>
-  <noscript><p class="message">ゲーム一覧の表示にはJavaScriptが必要です。</p></noscript>
+  <main>
+    <div class="toolbar">
+      <h2>
+        <svg viewBox="0 0 48 36" aria-hidden="true"><path fill="#107bf2" d="M13 3h22Q43 3 46 24Q48 39 36 31L30 25H18L12 31Q0 39 2 24Q5 3 13 3"/><path d="M9 15h10m-5-5v10" stroke="white" stroke-width="4"/><g fill="white"><circle cx="31" cy="17" r="2.5"/><circle cx="37" cy="12" r="2.5"/></g></svg>
+        ゲーム一覧 <span id="count"></span>
+      </h2>
+      <div role="group" aria-label="表示形式">
+        <button aria-label="リスト表示" title="リスト表示" aria-pressed="true" data-view="list"><svg viewBox="0 0 24 24"><path d="M2 3h4v4H2zm0 7h4v4H2zm0 7h4v4H2zM9 3h13v4H9zm0 7h13v4H9zm0 7h13v4H9z"/></svg></button>
+        <button aria-label="グリッド表示" title="グリッド表示" aria-pressed="false" data-view="grid"><svg viewBox="0 0 24 24"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg></button>
+      </div>
+    </div>
+    <div id="games"></div>
+    <p id="message" role="status">読み込み中…</p>
+  </main>
+  <template id="card">
+    <a class="game">
+      <img class="cover" width="960" height="540">
+      <div class="info">
+        <div class="tags"></div>
+        <h3></h3>
+        <p></p>
+        <span class="play">あそぶ</span>
+      </div>
+    </a>
+  </template>
   <script src="main.js"></script>
 </body>
 </html>
