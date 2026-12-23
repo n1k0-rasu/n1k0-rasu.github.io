@@ -17,3 +17,8 @@ Decompression Fallback を有効にして書き出す（GitHub Pages で動か�
 
 Unityプロジェクトの `Builds/site` の中身を `games/dorodango/` に上書きする。
 フォルダ名（URL）を変えると、遊んだ人のセーブデータが引き継がれないので変えない。
+
+## デザインを変えたとき
+
+`style.css` か `main.js` を変えたら、`index.html` の `?v=2` の数字を両方とも1つ増やす。
+増やさないと、前に開いた人のブラウザに古いファイルが残り、しばらく表示が崩れることがある。
