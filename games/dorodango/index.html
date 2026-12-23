@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>泥団子ピカピカ職人</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #2b211b; }
+      body { display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-user-select: none; user-select: none; }
+      /* 縦長の画面（基準 390×844）。スマホでは画面いっぱい、PC ではウィンドウの高さいっぱいの縦長の枠 */
+      #frame { position: relative; width: 100vw; height: 100vh; height: 100dvh; background: #d9cdb3; }
+      #frame.pc { height: 100vh; width: min(100vw, calc(100vh * 0.62)); box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); }
+      #unity-canvas { display: block; width: 100%; height: 100%; outline: none; }
+      #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+                 background: #3d322b; color: #f5ecdc; font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif; font-size: 18px; }
+      #bar { width: 60%; height: 10px; border-radius: 5px; background: rgba(245, 236, 220, 0.2); overflow: hidden; }
+      #bar-full { width: 0%; height: 100%; background: #e8b04a; }
+      #pc-help { position: fixed; left: 16px; bottom: 16px; color: rgba(245, 236, 220, 0.7); font-family: "Yu Gothic", sans-serif; font-size: 13px; line-height: 1.8; }
+      #warning { position: absolute; left: 0; right: 0; top: 0; color: #fff; font-family: sans-serif; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div id="frame">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading"><div>泥をこねています…</div><div id="bar"><div id="bar-full"></div></div></div>
+      <div id="warning"></div>
+    </div>
+    <div id="pc-help" style="display:none">
+      左ドラッグ … こする・磨く<br>
+      右ドラッグ・矢印キー・WASD … 回す<br>
+      数字キー 1〜4 … 道具をえらぶ
+    </div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+      if (!isMobile) {
+        document.querySelector("#frame").className = "pc";
+        // 横に余白があるときだけ、操作の説明を左下に出す
+        var help = document.querySelector("#pc-help");
+        function layoutHelp() { help.style.display = window.innerWidth - window.innerHeight * 0.62 > 520 ? "block" : "none"; }
+        layoutHelp();
+        window.addEventListener("resize", layoutHelp);
+      }
+      // 右ドラッグで回すので、右クリックのメニューは出さない
+      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      // クリックしたらキー操作がゲームに届くようにする
+      canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+
+      function showBanner(msg, type) {
+        var w = document.querySelector("#warning");
+        var div = document.createElement("div");
+        div.textContent = msg;
+        div.style.padding = "10px";
+        div.style.background = type == "error" ? "#b03a2e" : "#8a6a1f";
+        w.appendChild(div);
+        if (type != "error") setTimeout(function () { w.removeChild(div); }, 5000);
+      }
+
+      var buildUrl = "Build";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/site.data.unityweb",
+        frameworkUrl: buildUrl + "/site.framework.js.unityweb",
+        codeUrl: buildUrl + "/site.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "泥団子ピカピカ職人",
+        productVersion: "0.1.0",
+        showBanner: showBanner,
+      };
+
+      var script = document.createElement("script");
+      script.src = buildUrl + "/site.loader.js";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          document.querySelector("#bar-full").style.width = 100 * progress + "%";
+        }).then(function () {
+          document.querySelector("#loading").style.display = "none";
+        }).catch(function (message) {
+          alert(message);
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
