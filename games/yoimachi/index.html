@@ -45,7 +45,9 @@
       #ready button, #again { font: bold 16px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; cursor: pointer; border: 3px solid #0b1036; border-radius: 999px; touch-action: manipulation; }
       #play { padding: 12px 34px; font-size: 22px; color: #0b1036; background: #ffe33d; }
       #plain { margin-left: 10px; padding: 9px 18px; font-size: 15px; color: #fff; background: #26307a; }
-      #hint { margin: 10px auto 0; font-size: 14px; line-height: 1.6; }
+      .hint { width: fit-content; margin: 10px auto 0; padding: 6px 10px; font-size: 15px; line-height: 1.6; background: #0b1036cc; border-radius: 14px; }
+      .hint b { color: #ffe33d; }
+      .hint ol { width: fit-content; margin: 0 auto; padding-left: 1.4em; text-align: left; }
       #again { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 10px 22px; color: #0b1036; background: #ffe33d; }
       #warning { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 14px sans-serif; }
     </style>
@@ -58,7 +60,8 @@
         <div id="state"><span id="word">町に灯りを運んでいます…</span><div id="bar"><div id="bar-full"></div></div>
           <div id="ready" hidden>
             <button id="play">▶ 全画面であそぶ</button><button id="plain">このままあそぶ</button>
-            <div id="hint" hidden>上の帯を消すには<br>共有ボタン →「ホーム画面に追加」<br>追加した絵から開くと、全画面で遊べます</div>
+            <div id="hint-safari" class="hint" hidden><b>画面を広くするには</b><ol><li>アドレスバーの左のメニューを押す</li><li>「ツールバーを非表示」を押す</li></ol></div>
+            <div id="hint-home" class="hint" hidden><b>画面を広くするには</b><ol><li>共有ボタンを押す</li><li>「ホーム画面に追加」を押す</li><li>追加した絵から開く</li></ol></div>
           </div>
         </div>
       </div>
@@ -113,8 +116,11 @@
         if (!canFull) {
           play.textContent = "▶ あそぶ";
           document.querySelector("#plain").hidden = true;
-          document.querySelector("#hint").hidden = false;
         }
+        // iPhoneのSafariは、アドレスバーのメニューから帯を消せる。ほかのブラウザで全画面にできない時は、ホーム画面への追加を案内する
+        var safari = /iPhone|iPod/.test(navigator.userAgent) && /Version\/[\d.]+.*Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|GSA|Line\//.test(navigator.userAgent);
+        if (safari) document.querySelector("#hint-safari").hidden = false;
+        else if (!canFull) document.querySelector("#hint-home").hidden = false;
         play.addEventListener("click", function () { if (canFull) enterFull(); begin(); });
         document.querySelector("#plain").addEventListener("click", begin);
         // 途中で全画面が終わったら、戻るボタンをしばらく出す
