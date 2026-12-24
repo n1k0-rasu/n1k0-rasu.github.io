@@ -7,9 +7,9 @@
     <style>
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #2b211b; }
       body { display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-user-select: none; user-select: none; }
-      /* 縦長の画面（基準 390×844）。スマホでは画面いっぱい、PC ではウィンドウの高さいっぱいの縦長の枠 */
+      /* スマホでは画面いっぱい、PC ではウィンドウに収まる一番大きな 9:16 の枠 */
       #frame { position: relative; width: 100vw; height: 100vh; height: 100dvh; background: #d9cdb3; }
-      #frame.pc { height: 100vh; width: min(100vw, calc(100vh * 0.62)); box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); }
+      #frame.pc { width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9)); box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); }
       #unity-canvas { display: block; width: 100%; height: 100%; outline: none; }
       #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
                  background: #3d322b; color: #f5ecdc; font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif; font-size: 18px; }
@@ -37,7 +37,7 @@
         document.querySelector("#frame").className = "pc";
         // 横に余白があるときだけ、操作の説明を左下に出す
         var help = document.querySelector("#pc-help");
-        function layoutHelp() { help.style.display = window.innerWidth - window.innerHeight * 0.62 > 520 ? "block" : "none"; }
+        function layoutHelp() { help.style.display = window.innerWidth - window.innerHeight * 9 / 16 > 520 ? "block" : "none"; }
         layoutHelp();
         window.addEventListener("resize", layoutHelp);
       }
