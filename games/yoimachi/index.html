@@ -6,6 +6,14 @@
     <title>ヨイマチドンピシャ！</title>
     <meta name="description" content="高く跳ぶほど、強く落ちる。雷の子になって、夜の町に灯りをともすアクションゲーム。無料、インストール不要。">
     <meta name="theme-color" content="#0b1036">
+    <!-- ホーム画面に追加して開くと、アドレスの帯が出ない -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <link rel="icon" href="icon-180.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ヨイドン">
     <meta property="og:title" content="ヨイマチドンピシャ！">
     <meta property="og:description" content="高く跳ぶほど、強く落ちる。ブラウザですぐ遊べる落雷アクション。">
     <meta property="og:image" content="https://n1k0-rasu.github.io/images/yoimachi/cover.jpg">
@@ -31,6 +39,14 @@
         #loading img { left: 8%; right: 8%; top: 7%; width: 84%; }
         #loading { background-position: 24% 50%; }
       }
+      /* スマホで、読み込みが終わった後に出す */
+      #ready { padding: 0 16px; }
+      [hidden] { display: none !important; }
+      #ready button, #again { font: bold 16px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; cursor: pointer; border: 3px solid #0b1036; border-radius: 999px; touch-action: manipulation; }
+      #play { padding: 12px 34px; font-size: 22px; color: #0b1036; background: #ffe33d; }
+      #plain { margin-left: 10px; padding: 9px 18px; font-size: 15px; color: #fff; background: #26307a; }
+      #hint { margin: 10px auto 0; font-size: 14px; line-height: 1.6; }
+      #again { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 10px 22px; color: #0b1036; background: #ffe33d; }
       #warning { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 14px sans-serif; }
     </style>
   </head>
@@ -39,8 +55,14 @@
       <canvas id="unity-canvas" tabindex="-1"></canvas>
       <div id="loading">
         <img src="logo.png" alt="ヨイマチドンピシャ！">
-        <div id="state"><span id="word">町に灯りを運んでいます…</span><div id="bar"><div id="bar-full"></div></div></div>
+        <div id="state"><span id="word">町に灯りを運んでいます…</span><div id="bar"><div id="bar-full"></div></div>
+          <div id="ready" hidden>
+            <button id="play">▶ 全画面であそぶ</button><button id="plain">このままあそぶ</button>
+            <div id="hint" hidden>上の帯を消すには<br>共有ボタン →「ホーム画面に追加」<br>追加した絵から開くと、全画面で遊べます</div>
+          </div>
+        </div>
       </div>
+      <button id="again" hidden>全画面にもどす</button>
       <div id="warning"></div>
     </div>
     <script>
@@ -50,6 +72,61 @@
       canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       // クリックしたらキー操作がゲームに届くようにする
       canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+
+      // ---- 音 ----
+      // iPhoneの消音スイッチが入っていても、動画と同じようにゲームの音を出す
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      // Unityは指が触れた時に音を始めようとするが、スマホは指を離した時でないと許さないことがある。離した時にも始める
+      var sounds = [], BaseAudio = window.AudioContext || window.webkitAudioContext;
+      if (BaseAudio) window.AudioContext = class extends BaseAudio { constructor(options) { super(options); sounds.push(this); } };
+      function wakeSound() {
+        sounds.forEach(function (s) { if (s.state != "running" && s.state != "closed") s.resume().catch(function () {}); });
+      }
+      ["touchend", "pointerup", "click", "keydown"].forEach(function (type) { window.addEventListener(type, wakeSound, true); });
+
+      // ---- 全画面 ----
+      var page = document.documentElement;
+      var goFull = page.requestFullscreen || page.webkitRequestFullscreen;
+      var canFull = !!goFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled) !== false;
+      var fromHome = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+      var again = document.querySelector("#again"), againTimer;
+      function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+      function enterFull() {
+        again.hidden = true;
+        function refused() { showBanner("全画面にできませんでした。ホーム画面に追加して開くと、上の帯が消えます。"); }
+        try {
+          Promise.resolve(goFull.call(page, { navigationUI: "hide" })).then(function () {
+            // Androidでは、縦に持っていても横向きになる
+            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+          }, refused);
+        } catch (e) { refused(); }
+      }
+      function begin() {
+        document.querySelector("#loading").className = "done";
+        canvas.focus();
+      }
+      function loaded() {
+        if (!isMobile || fromHome) return begin();
+        document.querySelector("#word").hidden = document.querySelector("#bar").hidden = true;
+        document.querySelector("#ready").hidden = false;
+        var play = document.querySelector("#play");
+        if (!canFull) {
+          play.textContent = "▶ あそぶ";
+          document.querySelector("#plain").hidden = true;
+          document.querySelector("#hint").hidden = false;
+        }
+        play.addEventListener("click", function () { if (canFull) enterFull(); begin(); });
+        document.querySelector("#plain").addEventListener("click", begin);
+        // 途中で全画面が終わったら、戻るボタンをしばらく出す
+        function changed() {
+          clearTimeout(againTimer);
+          again.hidden = isFull();
+          againTimer = setTimeout(function () { again.hidden = true; }, 6000);
+        }
+        document.addEventListener("fullscreenchange", changed);
+        document.addEventListener("webkitfullscreenchange", changed);
+        again.addEventListener("click", function () { enterFull(); canvas.focus(); });
+      }
 
       function showBanner(msg, type) {
         var w = document.querySelector("#warning");
@@ -89,8 +166,7 @@
         createUnityInstance(canvas, config, function (progress) {
           document.querySelector("#bar-full").style.width = 100 * progress + "%";
         }).then(function () {
-          document.querySelector("#loading").className = "done";
-          canvas.focus();
+          loaded();
         }).catch(function (message) {
           fail();
           showBanner(String(message), "error");
