@@ -42,13 +42,19 @@
       /* スマホで、読み込みが終わった後に出す */
       #ready { padding: 0 16px; }
       [hidden] { display: none !important; }
-      #ready button, #again { font: bold 16px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; cursor: pointer; border: 3px solid #0b1036; border-radius: 999px; touch-action: manipulation; }
+      #ready button, #again, #wide, #close { font: bold 16px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; cursor: pointer; border: 3px solid #0b1036; border-radius: 999px; touch-action: manipulation; }
       #play { padding: 12px 34px; font-size: 22px; color: #0b1036; background: #ffe33d; }
       #plain { margin-left: 10px; padding: 9px 18px; font-size: 15px; color: #fff; background: #26307a; }
       .hint { width: fit-content; margin: 10px auto 0; padding: 6px 10px; font-size: 15px; line-height: 1.6; background: #0b1036cc; border-radius: 14px; }
       .hint b { color: #ffe33d; }
       .hint ol { width: fit-content; margin: 0 auto; padding-left: 1.4em; text-align: left; }
       #again { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 10px 22px; color: #0b1036; background: #ffe33d; }
+      /* 題名の画面の左上に出すボタンと、そこから開く案内 */
+      #wide { position: absolute; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 12px); padding: 8px 16px; font-size: 14px; color: #fff; background: #26307a; }
+      #guide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0b1036d9;
+               color: #fff; font: bold 16px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; text-align: center; }
+      #guide .hint { margin: 0 0 14px; padding: 0 10px; font-size: 18px; line-height: 1.8; background: none; }
+      #close { padding: 9px 30px; color: #0b1036; background: #ffe33d; }
       #warning { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 14px sans-serif; }
     </style>
   </head>
@@ -66,6 +72,8 @@
         </div>
       </div>
       <button id="again" hidden>全画面にもどす</button>
+      <button id="wide" hidden>画面を広くする</button>
+      <div id="guide" hidden><div id="steps"></div><button id="close">とじる</button></div>
       <div id="warning"></div>
     </div>
     <script>
@@ -91,6 +99,8 @@
       var page = document.documentElement;
       var goFull = page.requestFullscreen || page.webkitRequestFullscreen;
       var canFull = !!goFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled) !== false;
+      // iPhoneのSafariは、アドレスバーのメニューから帯を消せる
+      var safari = /iPhone|iPod/.test(navigator.userAgent) && /Version\/[\d.]+.*Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|GSA|Line\//.test(navigator.userAgent);
       var fromHome = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
       var again = document.querySelector("#again"), againTimer;
       function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -105,9 +115,28 @@
         } catch (e) { refused(); }
       }
       function begin() {
+        begun = true;
+        showWide();
         document.querySelector("#loading").className = "done";
         canvas.focus();
       }
+      // ゲームが、題名の画面に入った時と出た時に呼ぶ
+      var onTitle = false, begun = false, wide = document.querySelector("#wide"), guide = document.querySelector("#guide");
+      function showWide() {
+        wide.hidden = !(begun && onTitle && isMobile && !fromHome && !isFull());
+        if (!onTitle) guide.hidden = true;
+      }
+      window.donpishaTitle = function (shown) { onTitle = shown; showWide(); };
+      wide.addEventListener("click", function () {
+        if (canFull && !safari) return enterFull();
+        var hint = document.querySelector(safari ? "#hint-safari" : "#hint-home").cloneNode(true);
+        hint.removeAttribute("id");
+        hint.hidden = false;
+        document.querySelector("#steps").replaceChildren(hint);
+        guide.hidden = false;
+      });
+      document.querySelector("#close").addEventListener("click", function () { guide.hidden = true; canvas.focus(); });
+
       function loaded() {
         if (!isMobile || fromHome) return begin();
         document.querySelector("#word").hidden = document.querySelector("#bar").hidden = true;
@@ -117,8 +146,7 @@
           play.textContent = "▶ あそぶ";
           document.querySelector("#plain").hidden = true;
         }
-        // iPhoneのSafariは、アドレスバーのメニューから帯を消せる。ほかのブラウザで全画面にできない時は、ホーム画面への追加を案内する
-        var safari = /iPhone|iPod/.test(navigator.userAgent) && /Version\/[\d.]+.*Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|GSA|Line\//.test(navigator.userAgent);
+        // ほかのブラウザで全画面にできない時は、ホーム画面への追加を案内する
         if (safari) document.querySelector("#hint-safari").hidden = false;
         else if (!canFull) document.querySelector("#hint-home").hidden = false;
         play.addEventListener("click", function () { if (canFull) enterFull(); begin(); });
@@ -126,6 +154,7 @@
         // 途中で全画面が終わったら、戻るボタンをしばらく出す
         function changed() {
           clearTimeout(againTimer);
+          showWide();
           again.hidden = isFull();
           againTimer = setTimeout(function () { again.hidden = true; }, 6000);
         }
@@ -146,7 +175,7 @@
 
       var buildUrl = "Build";
       // 書き出すたびに変わる番号。更新後、ブラウザに残った古いファイルと新しいファイルが混ざるのを防ぐ
-      var buildVersion = "?v=1798134901736";
+      var buildVersion = "?v=1798135492965";
       var config = {
         arguments: [],
         dataUrl: buildUrl + "/site.data.unityweb" + buildVersion,
