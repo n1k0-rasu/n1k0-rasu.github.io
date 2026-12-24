@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ヨイマチドンピシャ！</title>
+    <meta name="description" content="高く跳ぶほど、強く落ちる。雷の子になって、夜の町に灯りをともすアクションゲーム。無料、インストール不要。">
+    <meta name="theme-color" content="#0b1036">
+    <meta property="og:title" content="ヨイマチドンピシャ！">
+    <meta property="og:description" content="高く跳ぶほど、強く落ちる。ブラウザですぐ遊べる落雷アクション。">
+    <meta property="og:image" content="https://n1k0-rasu.github.io/images/yoimachi/cover.jpg">
+    <meta property="og:url" content="https://n1k0-rasu.github.io/games/yoimachi/">
+    <meta name="twitter:card" content="summary_large_image">
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1036; }
+      body { display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      /* スマホの横向きでは画面いっぱい。カメラの切り欠きの所は空ける */
+      #frame { position: relative; box-sizing: border-box; width: 100vw; height: 100vh; height: 100dvh;
+               padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+      /* パソコンでは、ウィンドウに収まる一番大きな 16:9 */
+      #frame.pc { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+      #unity-canvas { display: block; width: 100%; height: 100%; outline: none; }
+      #loading { position: absolute; inset: 0; overflow: hidden; background: #0b1036 url(loading.jpg) 30% 40% / cover; transition: opacity .35s;
+                 color: #fff; font: bold 16px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; text-align: center; }
+      #loading.done { opacity: 0; pointer-events: none; }
+      #loading img { position: absolute; right: 3%; top: 4%; width: min(46%, 78vh); }
+      #state { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 0 max(18px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0b1036e6 45%); }
+      #bar { width: min(60%, 460px); height: 14px; margin: 8px auto 0; border: 3px solid #fff; border-radius: 12px; background: #0b1036; overflow: hidden; }
+      #bar-full { width: 0; height: 100%; background: #ffe33d; }
+      @media (orientation: portrait) {
+        #loading img { left: 8%; right: 8%; top: 7%; width: 84%; }
+        #loading { background-position: 24% 50%; }
+      }
+      #warning { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 14px sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="frame">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading">
+        <img src="logo.png" alt="ヨイマチドンピシャ！">
+        <div id="state"><span id="word">町に灯りを運んでいます…</span><div id="bar"><div id="bar-full"></div></div></div>
+      </div>
+      <div id="warning"></div>
+    </div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+      if (!isMobile) document.querySelector("#frame").className = "pc";
+      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      // クリックしたらキー操作がゲームに届くようにする
+      canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+
+      function showBanner(msg, type) {
+        var w = document.querySelector("#warning");
+        var div = document.createElement("div");
+        div.textContent = msg;
+        div.style.padding = "10px";
+        div.style.background = type == "error" ? "#b03a2e" : "#8a6a1f";
+        w.appendChild(div);
+        if (type != "error") setTimeout(function () { w.removeChild(div); }, 5000);
+      }
+
+      var buildUrl = "Build";
+      // 書き出すたびに変わる番号。更新後、ブラウザに残った古いファイルと新しいファイルが混ざるのを防ぐ
+      var buildVersion = "?v=1798131926107";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/site.data.unityweb" + buildVersion,
+        frameworkUrl: buildUrl + "/site.framework.js.unityweb" + buildVersion,
+        codeUrl: buildUrl + "/site.wasm.unityweb" + buildVersion,
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "ヨイマチドンピシャ！",
+        productVersion: "0.1.0",
+        showBanner: showBanner,
+        // 細かすぎる画面では描く量が増えて重くなるので、2倍までにする
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      };
+
+      function fail() {
+        document.querySelector("#word").textContent = "読み込めませんでした。ページを開き直してください。";
+      }
+
+      var script = document.createElement("script");
+      script.src = buildUrl + "/site.loader.js" + buildVersion;
+      script.onerror = fail;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          document.querySelector("#bar-full").style.width = 100 * progress + "%";
+        }).then(function () {
+          document.querySelector("#loading").className = "done";
+          canvas.focus();
+        }).catch(function (message) {
+          fail();
+          showBanner(String(message), "error");
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

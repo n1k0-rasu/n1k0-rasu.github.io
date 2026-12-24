@@ -10,5 +10,15 @@
     "genre": "シミュレーション",
     "devices": "スマホ・PC",
     "size": "約28MB"
+  },
+  {
+    "title": "ヨイマチドンピシャ！",
+    "description": "高く跳ぶほど、強く落ちる。雷になって、夜の町に灯りをともせ！",
+    "url": "games/yoimachi/",
+    "image": "images/yoimachi/cover.jpg",
+    "imageAlt": "稲妻をまとった雷の子ゴロが、黒い影の敵シンシンを真上から射抜いた瞬間",
+    "genre": "アクション",
+    "devices": "スマホ・PC",
+    "size": "約20MB"
   }
 ]
