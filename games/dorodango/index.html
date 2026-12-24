@@ -57,11 +57,13 @@
       }
 
       var buildUrl = "Build";
+      // 書き出すたびに変わる番号。更新後、ブラウザに残った古いファイルと新しいファイルが混ざるのを防ぐ
+      var buildVersion = "?v=20261224";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/site.data.unityweb",
-        frameworkUrl: buildUrl + "/site.framework.js.unityweb",
-        codeUrl: buildUrl + "/site.wasm.unityweb",
+        dataUrl: buildUrl + "/site.data.unityweb" + buildVersion,
+        frameworkUrl: buildUrl + "/site.framework.js.unityweb" + buildVersion,
+        codeUrl: buildUrl + "/site.wasm.unityweb" + buildVersion,
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "泥団子ピカピカ職人",
@@ -70,7 +72,7 @@
       };
 
       var script = document.createElement("script");
-      script.src = buildUrl + "/site.loader.js";
+      script.src = buildUrl + "/site.loader.js" + buildVersion;
       script.onload = function () {
         createUnityInstance(canvas, config, function (progress) {
           document.querySelector("#bar-full").style.width = 100 * progress + "%";
