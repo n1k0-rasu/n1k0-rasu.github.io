@@ -10,6 +10,12 @@
       /* スマホでは画面いっぱい、PC ではウィンドウに収まる一番大きな 9:16 の枠 */
       #frame { position: relative; width: 100vw; height: 100vh; height: 100dvh; background: #d9cdb3; }
       #frame.pc { width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9)); box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); }
+      /* ゲーム一覧に戻るボタン。横に余白があれば左上、なければゲームの上に細い帯をあけて置く */
+      #home { position: fixed; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 5px); padding: 0 16px; border-radius: 999px; background: #57473c; color: #f5ecdc;
+              font: bold 14px/34px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; text-decoration: none; touch-action: manipulation; }
+      body.bar { --bar: calc(env(safe-area-inset-top) + 44px); box-sizing: border-box; padding-top: var(--bar); }
+      body.bar #frame { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); }
+      body.bar #frame.pc { width: min(100vw, calc((100vh - var(--bar)) * 9 / 16)); height: min(calc(100vh - var(--bar)), calc(100vw * 16 / 9)); }
       #unity-canvas { display: block; width: 100%; height: 100%; outline: none; }
       #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
                  background: #3d322b; color: #f5ecdc; font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif; font-size: 18px; }
@@ -25,6 +31,7 @@
       <div id="loading"><div>泥をこねています…</div><div id="bar"><div id="bar-full"></div></div></div>
       <div id="warning"></div>
     </div>
+    <a id="home" href="../../">← ゲーム一覧</a>
     <div id="pc-help" style="display:none">
       左ドラッグ … こする・磨く<br>
       右ドラッグ・矢印キー・WASD … 回す<br>
@@ -41,6 +48,16 @@
         layoutHelp();
         window.addEventListener("resize", layoutHelp);
       }
+      // 横の余白にボタンが入らない時は、上に帯をあける
+      function layoutHome() { document.body.className = isMobile || window.innerWidth - window.innerHeight * 9 / 16 < 320 ? "bar" : ""; }
+      layoutHome();
+      window.addEventListener("resize", layoutHome);
+      // 遊び始めた後は、作りかけの団子がなくなるので確かめる
+      var touched = false;
+      canvas.addEventListener("pointerdown", function () { touched = true; });
+      document.querySelector("#home").addEventListener("click", function (e) {
+        if (touched && !confirm("ゲーム一覧に戻りますか？\n作りかけの団子があれば、なくなります。")) e.preventDefault();
+      });
       // 右ドラッグで回すので、右クリックのメニューは出さない
       canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       // クリックしたらキー操作がゲームに届くようにする
