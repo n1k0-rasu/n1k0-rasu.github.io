@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>出前ダッシュ！</title>
+    <meta name="description" content="丼を落とさず、どこまで走れる？ 出前のスクーターで町を駆け抜けるアクションゲーム。無料、インストール不要。">
+    <meta name="theme-color" content="#0b1036">
+    <meta property="og:title" content="出前ダッシュ！">
+    <meta property="og:description" content="丼を落とさず、どこまで走れる？ ブラウザですぐ遊べる出前アクション。">
+    <meta property="og:image" content="https://n1k0-rasu.github.io/images/demae/cover.jpg">
+    <meta property="og:url" content="https://n1k0-rasu.github.io/games/demae/">
+    <meta name="twitter:card" content="summary_large_image">
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1036; }
+      body { display: flex; align-items: center; justify-content: center; -webkit-user-select: none; user-select: none;
+             color: #fff; font: bold 16px "Hiragino Maru Gothic ProN", "Yu Gothic", Meiryo, sans-serif; }
+      /* ウィンドウに収まる一番大きな 16:9 */
+      #frame { position: relative; width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+      #unity-canvas { display: block; width: 100%; height: 100%; outline: none; }
+      #loading { position: absolute; inset: 0; background: url(loading.jpg) center / cover; transition: opacity .35s; text-align: center; }
+      #loading.done { opacity: 0; pointer-events: none; }
+      #state { position: absolute; left: 0; right: 0; bottom: 0; padding: 56px 0 22px; background: linear-gradient(transparent, #0b1036e6 50%); }
+      #bar { width: min(60%, 460px); height: 14px; margin: 8px auto 0; border: 3px solid #fff; border-radius: 12px; background: #0b1036; overflow: hidden; }
+      #bar-full { width: 0; height: 100%; background: #f2c230; }
+      #corner { position: absolute; left: 12px; top: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+      #corner a, #corner button, #phone a { padding: 8px 16px; font: inherit; font-size: 14px; line-height: 1.3; color: #fff; background: #d2402f; border: 3px solid #1f1f24; border-radius: 999px; text-decoration: none; cursor: pointer; }
+      [hidden] { display: none !important; }
+      /* スマホでは遊べないので、読み込まずに知らせる */
+      #phone { max-width: 520px; padding: 20px; line-height: 1.9; text-align: center; }
+      #phone img { display: block; width: 100%; margin-bottom: 18px; border-radius: 16px; }
+      #phone a { display: inline-block; margin-top: 14px; font-size: 16px; }
+      #warning { position: absolute; left: 0; right: 0; top: 0; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div id="frame">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading"><div id="state"><span id="word">丼を積んでいます…</span><div id="bar"><div id="bar-full"></div></div></div></div>
+      <div id="corner"><a id="home" href="../../">← ゲーム一覧</a><button id="full" hidden>全画面にする</button></div>
+      <div id="warning"></div>
+    </div>
+    <div id="phone" hidden>
+      <img src="loading.jpg" alt="">
+      出前ダッシュ！は、キーボードとマウスで遊ぶゲームです。<br>パソコンで開いてください。<br>
+      <a href="../../">← ゲーム一覧</a>
+    </div>
+    <script>
+      var $ = function (id) { return document.getElementById(id); };
+      var canvas = $("unity-canvas"), frame = $("frame");
+      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+      // ---- ゲームとのやりとり (Assets/DeliveryGame/Plugins/WebPage.jslib) ----
+      var state = -1, held = false;
+      // 今の画面。0 = タイトル、1 = 走行中、2 = リザルト、3 = お店。ボタンはタイトルとリザルトだけに出す
+      window.demaeState = function (s) { state = s; $("corner").hidden = s == 1 || s == 3; };
+      // マウスが外れたか、別の窓に移ったら、ゲームに一時停止してもらう
+      window.demaeLost = false;
+      document.addEventListener("pointerlockchange", function () {
+        if (document.pointerLockElement) held = true;
+        else if (held) { held = false; window.demaeLost = true; }
+      });
+      window.addEventListener("blur", function () { window.demaeLost = true; });
+      // マウスの固定はブラウザに断られることがある (開いて最初の1回や、Esc の直後)。
+      // ゲームをエラーで止めないように受け止めて、走行中なら少し待ってもう一度頼む
+      var askLock = canvas.requestPointerLock, tries = 0;
+      function lock() {
+        var asked;
+        try { asked = askLock.call(canvas); } catch (e) { return; }
+        if (asked && asked.then) asked.then(function () { tries = 0; }, function () {
+          if (tries++ < 8) setTimeout(function () { if (state == 1 && !window.demaePaused && !document.pointerLockElement) lock(); }, 250);
+        });
+      }
+      canvas.requestPointerLock = function () { tries = 0; lock(); };
+      canvas.addEventListener("pointerdown", function () {
+        canvas.focus(); // クリックしたらキー操作がゲームに届くようにする
+        if (state == 1 && !window.demaePaused && !document.pointerLockElement) canvas.requestPointerLock();
+      });
+
+      // ---- 全画面 ----
+      function showFull() { $("full").textContent = document.fullscreenElement ? "全画面をやめる" : "全画面にする"; }
+      $("full").addEventListener("click", function () {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen().catch(function () {});
+        canvas.focus();
+      });
+      document.addEventListener("fullscreenchange", showFull);
+
+      function showBanner(msg, type) {
+        var div = document.createElement("div");
+        div.textContent = msg;
+        div.style.padding = "10px";
+        div.style.background = type == "error" ? "#b03a2e" : "#8a6a1f";
+        $("warning").appendChild(div);
+        if (type != "error") setTimeout(function () { div.remove(); }, 5000);
+      }
+      function fail() { $("word").textContent = "読み込めませんでした。ページを開き直してください。"; }
+
+      var buildUrl = "Build";
+      // 書き出すたびに変わる番号。更新後、ブラウザに残った古いファイルと新しいファイルが混ざるのを防ぐ
+      var buildVersion = "?v=1798615457971";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/site.data.unityweb" + buildVersion,
+        frameworkUrl: buildUrl + "/site.framework.js.unityweb" + buildVersion,
+        codeUrl: buildUrl + "/site.wasm.unityweb" + buildVersion,
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Delivery_Game",
+        productVersion: "0.1.0",
+        showBanner: showBanner,
+        // 細かすぎる画面では描く量が増えて重くなるので、1.5倍までにする
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      };
+
+      // マウスのような細かい操作ができる物が1つもなければ、スマホやタブレット
+      if (!matchMedia("(any-pointer: fine)").matches) {
+        frame.hidden = true;
+        $("phone").hidden = false;
+      } else {
+        var script = document.createElement("script");
+        script.src = buildUrl + "/site.loader.js" + buildVersion;
+        script.onerror = fail;
+        script.onload = function () {
+          createUnityInstance(canvas, config, function (progress) {
+            $("bar-full").style.width = 100 * progress + "%";
+          }).then(function (game) {
+            window.demaeGame = game;
+            $("loading").className = "done";
+            $("full").hidden = !document.fullscreenEnabled;
+            canvas.focus();
+          }).catch(function (message) {
+            fail();
+            showBanner(String(message), "error");
+          });
+        };
+        document.body.appendChild(script);
+      }
+    </script>
+  </body>
+</html>
